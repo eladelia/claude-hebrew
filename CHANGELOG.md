@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-11-26
+
+### Fixed
+
+- `hooks/hebrew-guard.py`: the Stop hook now reads the final reply from the `last_assistant_message` field of the hook input instead of the transcript file. Claude Code runs the Stop hook before the final reply is written to the transcript, so the hook could analyze an earlier English progress line, ask for a Hebrew rewrite, and the user got the Hebrew answer twice. The transcript is used only as a fallback when the field is missing. The log line now records `src=msg` or `src=transcript`.
+
 ## [1.3.0] - 2026-11-18
 
 ### Changed

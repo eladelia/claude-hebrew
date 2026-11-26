@@ -52,11 +52,18 @@ def log(d, line):
 def main():
     d = json.load(sys.stdin)
     if d.get('stop_hook_active'): sys.exit(0)  # one retry only, no loop
-    texts = turn_texts(d['transcript_path'])
-    if not texts: sys.exit(0)
-    n, heb, lat, share = analyze(texts[-1])
+    # The hook runs before the final reply is flushed to the transcript, so the last text block there can be an
+    # earlier progress line. Claude Code passes the final reply itself in last_assistant_message; the transcript
+    # is only a fallback when that field is missing.
+    final, src = d.get('last_assistant_message'), 'msg'
+    if not isinstance(final, str) or not final.strip():
+        src = 'transcript'
+        texts = turn_texts(d['transcript_path'])
+        if not texts: sys.exit(0)
+        final = texts[-1]
+    n, heb, lat, share = analyze(final)
     verdict = 'rewrite' if share >= FULL_REWRITE_SHARE else 'pass'
-    log(d, f'{verdict} lines={n} heb={heb} lat={lat} share={share:.2f}')
+    log(d, f'{verdict} src={src} lines={n} heb={heb} lat={lat} share={share:.2f}')
     if verdict == 'rewrite':
         sys.stderr.write('התשובה למשתמש כתובה באנגלית (' + str(round(share * 100)) + '% אותיות לטיניות). לכתוב אותה מחדש בעברית בלבד, '
                          'כל שורה נפתחת במילה עברית או בספרה, בלי להתנצל ובלי להזכיר את הבדיקה הזאת.')
